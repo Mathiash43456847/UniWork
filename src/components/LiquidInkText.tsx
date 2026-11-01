@@ -43,7 +43,7 @@ export const LiquidInkText: React.FC<LiquidInkTextProps> = ({
       glCanvasRef.current = glCanvas;
     }
 
-    const gl = (glCanvas.getContext('webgl', { alpha: false, antialias: true, preserveDrawingBuffer: true }) ||
+    const gl = (glCanvas.getContext('webgl', { alpha: true, antialias: true, preserveDrawingBuffer: true }) ||
       glCanvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
 
     const displayCtx = displayCanvas.getContext('2d', { alpha: true });
@@ -220,16 +220,33 @@ export const LiquidInkText: React.FC<LiquidInkTextProps> = ({
     const DURATION = 18.0; // 18 seconds perfect seamless loop
     const startTime = performance.now();
 
-    const render = () => {
-      if (!displayCanvas || !container) return;
+    const dimsRef = {
+      pixelWidth: 0,
+      pixelHeight: 0,
+      baseFontSize: 48,
+      dpr: 1,
+      width: 0,
+      height: 0,
+    };
 
-      const rect = container.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2); // 4K sharp resolution
-      const width = Math.max(rect.width, 300);
-      const height = Math.max(rect.height, 60);
+    const updateSize = () => {
+      if (!container || !displayCanvas) return;
+      const width = Math.max(container.clientWidth || 300, 300);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const fluidVal = (width * 0.05) + 16;
+      const baseFontSize = Math.max(36, Math.min(76, fluidVal));
+      const height = Math.round(baseFontSize * 1.35);
 
       const pixelWidth = Math.floor(width * dpr);
       const pixelHeight = Math.floor(height * dpr);
+
+      dimsRef.pixelWidth = pixelWidth;
+      dimsRef.pixelHeight = pixelHeight;
+      dimsRef.baseFontSize = baseFontSize;
+      dimsRef.dpr = dpr;
+      dimsRef.width = width;
+      dimsRef.height = height;
 
       if (displayCanvas.width !== pixelWidth || displayCanvas.height !== pixelHeight) {
         displayCanvas.width = pixelWidth;
@@ -238,17 +255,38 @@ export const LiquidInkText: React.FC<LiquidInkTextProps> = ({
         displayCanvas.style.height = `${height}px`;
       }
 
-      const elapsed = (performance.now() - startTime) / 1000;
-      const loopTime = elapsed % DURATION;
-
-      // 1. Render WebGL Fluid
       if (gl && program && glCanvas) {
         if (glCanvas.width !== pixelWidth || glCanvas.height !== pixelHeight) {
           glCanvas.width = pixelWidth;
           glCanvas.height = pixelHeight;
           gl.viewport(0, 0, pixelWidth, pixelHeight);
         }
+      }
+    };
 
+    updateSize();
+    window.addEventListener('resize', updateSize);
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && container) {
+      ro = new ResizeObserver(() => updateSize());
+      ro.observe(container);
+    }
+
+    const render = () => {
+      if (!displayCanvas || !container) return;
+
+      const { pixelWidth, pixelHeight, baseFontSize, dpr } = dimsRef;
+      if (pixelWidth === 0 || pixelHeight === 0) {
+        animationFrameRef.current = requestAnimationFrame(render);
+        return;
+      }
+
+      const elapsed = (performance.now() - startTime) / 1000;
+      const loopTime = elapsed % DURATION;
+
+      // 1. Render WebGL Fluid
+      if (gl && program && glCanvas) {
         gl.useProgram(program);
         gl.uniform2f(uResolutionLoc, pixelWidth, pixelHeight);
         gl.uniform1f(uTimeLoc, loopTime);
@@ -260,11 +298,6 @@ export const LiquidInkText: React.FC<LiquidInkTextProps> = ({
       // 2. Draw masked text in 2D Display Canvas
       displayCtx.clearRect(0, 0, pixelWidth, pixelHeight);
 
-      // Determine responsive font size to fit text perfectly
-      // Fluid font size matching the design system's hero clamp: clamp(2.5rem, 5vw + 1rem, 4.5rem)
-      // 1rem = 16px. Min: 40px, Max: 72px.
-      const fluidVal = (width * 0.05) + 16;
-      const baseFontSize = Math.max(36, Math.min(76, fluidVal));
       const scaledFontSize = baseFontSize * dpr;
 
       displayCtx.save();
@@ -295,7 +328,6 @@ export const LiquidInkText: React.FC<LiquidInkTextProps> = ({
         displayCtx.fillRect(0, 0, pixelWidth, pixelHeight);
       }
 
-
       // Reset composite operation
       displayCtx.globalCompositeOperation = 'source-over';
       displayCtx.restore();
@@ -309,17 +341,20 @@ export const LiquidInkText: React.FC<LiquidInkTextProps> = ({
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
+      window.removeEventListener('resize', updateSize);
+      if (ro) ro.disconnect();
     };
   }, [fontLoaded, text]);
 
   return (
     <div
       ref={containerRef}
-      className={`relative inline-flex items-center justify-center w-full max-w-5xl mx-auto py-2 select-none ${className}`}
+      className={`relative flex items-center justify-center w-full max-w-5xl mx-auto overflow-hidden select-none ${className}`}
     >
+      <div className="absolute inset-0 pointer-events-none bg-blue-500/15 blur-3xl rounded-full scale-75 transform -z-10" />
       <canvas
         ref={displayCanvasRef}
-        className="block mx-auto max-w-full drop-shadow-[0_0_40px_rgba(46,107,246,0.35)]"
+        className="block mx-auto max-w-full shrink-0 relative z-10"
       />
     </div>
   );
