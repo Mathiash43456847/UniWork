@@ -698,7 +698,7 @@ export default function AboutView({ setActiveTab, onOpenSignIn, currentUser }: A
                     <LiquidInkText text="Your Unified Workspace" />
                   </h1>
 
-                  <p className="text-slate-300 text-base sm:text-lg md:text-xl font-normal max-w-2xl mx-auto mt-3 sm:-mt-4 mb-4 text-center font-sans relative z-20 px-2">
+                  <p className="text-slate-300 text-base sm:text-lg md:text-xl font-normal max-w-2xl mx-auto mt-3 mb-4 text-center font-sans relative z-20 px-2">
                     Plan your day, stay focused and track your progress, all in one place.
                   </p>
                 </div>

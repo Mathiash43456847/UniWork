@@ -212,8 +212,8 @@ export const UnifiedWorkspaceShowcase: React.FC<UnifiedWorkspaceShowcaseProps> =
       let Rx = baseRx;
       if (stageRef.current && typeof window !== 'undefined') {
         const stageW = stageRef.current.clientWidth || stageWidthRef.current;
-        const maxAllowedRx = (stageW / 2) - (tabWidth / 2) - 16;
-        Rx = Math.min(baseRx, Math.max(1.5 * pitch + 10, maxAllowedRx));
+        const maxAllowedRx = Math.max(40, (stageW / 2) - (tabWidth / 2) - 12);
+        Rx = Math.min(baseRx, maxAllowedRx);
       }
 
       const logoEl = logoRef.current;
@@ -403,7 +403,7 @@ export const UnifiedWorkspaceShowcase: React.FC<UnifiedWorkspaceShowcaseProps> =
     <section 
       ref={containerRef}
       id="one-workspace" 
-      className="py-8 md:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto relative"
+      className="py-8 md:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto relative overflow-hidden"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 xl:gap-20 items-center relative z-10">
         
@@ -425,7 +425,7 @@ export const UnifiedWorkspaceShowcase: React.FC<UnifiedWorkspaceShowcaseProps> =
         <div className="lg:col-span-7 flex flex-col items-center justify-center w-full min-w-0">
           <div 
             ref={stageRef}
-            className="w-full relative min-h-[380px] sm:min-h-[420px] lg:min-h-[465px] flex items-center justify-center select-none overflow-visible"
+            className="w-full relative min-h-[380px] sm:min-h-[420px] lg:min-h-[465px] flex items-center justify-center select-none overflow-hidden"
           >
             {/* THE FOUR COMPONENT BUTTONS / NODES */}
             {items.map((item, idx) => {
