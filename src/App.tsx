@@ -12,14 +12,17 @@ import CalendarView from './components/CalendarView';
 import TasksView from './components/TasksView';
 import Modal from './components/Modal';
 import SettingsView from './components/SettingsView';
+import { WorkspaceConfig } from './components/settings/WorkspaceCustomizationSection';
 import GoalsView from './components/GoalsView';
 import AboutView from './components/AboutView';
 import SignInView from './components/SignInView';
 import LegalView from './components/LegalView';
 import InsightsView from './components/InsightsView';
 import { FocusRoomView } from './components/FocusRoomView';
+import { FocusTimerView } from './components/FocusTimerView';
 import { AdminView } from './components/AdminView';
 import { encryptData, decryptData } from './lib/encryption';
+import UniBrainView from './components/UniBrainView';
 
 
 const INITIAL_GOALS: Goal[] = [
@@ -81,7 +84,7 @@ function getTabFromPath(path: string): ActiveTab | null {
   if (cleanPath.startsWith('focus')) {
     return 'focus';
   }
-  if (['calendar', 'focus', 'tasks', 'goals', 'insights', 'settings', 'about', 'privacy', 'terms'].includes(cleanPath)) {
+  if (['calendar', 'focus', 'tasks', 'unibrain', 'goals', 'insights', 'settings', 'about', 'privacy', 'terms'].includes(cleanPath)) {
     return cleanPath as ActiveTab;
   }
   return null;
@@ -272,6 +275,28 @@ export default function App() {
     }
   }, [effectiveThemeMode]);
 
+  const [workspaceConfig, setWorkspaceConfig] = useState<WorkspaceConfig>(() => {
+    try {
+      const saved = localStorage.getItem('uniwork_workspace_config');
+      if (saved) return { showDailyToDo: true, showTargets: true, showFocusMode: true, focusMode: 'full', ...JSON.parse(saved) };
+    } catch {}
+    return { showDailyToDo: true, showTargets: true, showFocusMode: true, focusMode: 'full' };
+  });
+
+  const handleSaveWorkspaceConfig = async (newConfig: WorkspaceConfig) => {
+    setWorkspaceConfig(newConfig);
+    try {
+      localStorage.setItem('uniwork_workspace_config', JSON.stringify(newConfig));
+      fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workspaceConfig: JSON.stringify(newConfig), userId: getActiveUserId() }),
+      }).catch(e => console.warn('Failed to save workspace config to DB:', e));
+    } catch (e) {
+      console.warn('Failed to save workspace config in localStorage:', e);
+    }
+  };
+
   const handleSetThemePreference = (pref: 'auto' | 'day' | 'night') => {
     const targetMode = pref === 'night' ? 'night' : 'day';
     setThemePreference(targetMode);
@@ -368,7 +393,7 @@ export default function App() {
       if (roomParam) return 'focus';
 
       const tabParam = params.get('tab') as ActiveTab;
-      if (tabParam && ['calendar', 'focus', 'tasks', 'goals', 'insights', 'settings', 'about', 'privacy', 'terms', 'admin'].includes(tabParam)) {
+      if (tabParam && ['calendar', 'focus', 'tasks', 'unibrain', 'goals', 'insights', 'settings', 'about', 'privacy', 'terms', 'admin'].includes(tabParam)) {
         window.history.replaceState({}, '', `/${tabParam}`);
         return tabParam;
       }
@@ -427,6 +452,24 @@ export default function App() {
       setActiveTab('tasks');
     }
   }, [activeTab, isInsightsVisible]);
+
+  useEffect(() => {
+    if (activeTab === 'goals' && !workspaceConfig.showTargets) {
+      setActiveTab('calendar');
+    }
+  }, [activeTab, workspaceConfig.showTargets]);
+
+  useEffect(() => {
+    if (activeTab === 'focus' && workspaceConfig.showFocusMode === false) {
+      setActiveTab('calendar');
+    }
+  }, [activeTab, workspaceConfig.showFocusMode]);
+
+  useEffect(() => {
+    if (activeTab === 'unibrain' && !isAdminAuthorized) {
+      setActiveTab('calendar');
+    }
+  }, [activeTab, isAdminAuthorized]);
 
   // Sync initial URL on first mount and handle browser back/forward buttons
   useEffect(() => {
@@ -924,6 +967,15 @@ export default function App() {
             const armed = data.isGuideModeArmed === 'true';
             setIsGuideModeArmed(armed);
             localStorage.setItem('uniwork_guide_mode_armed', String(armed));
+          }
+          if (data.workspaceConfig) {
+            try {
+              const parsed = JSON.parse(data.workspaceConfig);
+              if (parsed && typeof parsed === 'object') {
+                setWorkspaceConfig(parsed);
+                localStorage.setItem('uniwork_workspace_config', JSON.stringify(parsed));
+              }
+            } catch (e) {}
           }
           if (data.tagOrder) {
             try {
@@ -1492,7 +1544,8 @@ export default function App() {
     groupId: string = 'group-1',
     endTime?: string,
     goalId?: string,
-    goalName?: string
+    goalName?: string,
+    description?: string
   ) => {
     const prevTasks = [...tasks];
     const newTask: Task = {
@@ -1505,6 +1558,7 @@ export default function App() {
       groupId,
       goalId,
       goalName,
+      description,
     };
     performVerifiedMutation(
       () => setTasks([...tasks, newTask]),
@@ -2042,6 +2096,7 @@ export default function App() {
           onSelectAdminSubTab={setAdminSubTab}
           adminUnreadCount={adminUnreadCount}
           isInsightsVisible={isInsightsVisible}
+          workspaceConfig={workspaceConfig}
         />
       )}
 
@@ -2121,16 +2176,30 @@ export default function App() {
               isFocusRunning={isFocusRunning}
               onNavigateToFocus={() => setActiveTab('focus')}
               deviceType={effectiveDeviceType}
+              showFocusMode={workspaceConfig.showFocusMode !== false}
             />
           </div>
 
-          <div className={`flex-1 flex flex-col h-full w-full overflow-hidden absolute inset-0 ${activeTab === 'focus' ? 'flex z-10' : 'hidden'}`}>
+          <div className={`flex-1 flex flex-col h-full w-full overflow-hidden absolute inset-0 ${activeTab === 'focus' && workspaceConfig.focusMode === 'classic' ? 'flex z-10' : 'hidden'}`}>
+            <FocusTimerView
+              task={activeFocusTask}
+              allTasks={tasks}
+              tags={tags}
+              userId={getActiveUserId()}
+              onCompleteTask={handleCompleteFocusTask}
+              onEndIncomplete={handleEndFocusIncomplete}
+              onTimerRunningChange={(running) => setIsFocusRunning(running)}
+            />
+          </div>
+
+          <div className={`flex-1 flex flex-col h-full w-full overflow-hidden absolute inset-0 ${activeTab === 'focus' && workspaceConfig.focusMode !== 'classic' ? 'flex z-10' : 'hidden'}`}>
             <FocusRoomView
               task={activeFocusTask}
               allTasks={tasks}
               tags={tags}
               userId={getActiveUserId()}
               initialRoomCode={initialFocusRoomCode}
+              focusMode={workspaceConfig.focusMode}
               onCompleteTask={handleCompleteFocusTask}
               onEndIncomplete={handleEndFocusIncomplete}
               onTimerRunningChange={(running) => setIsFocusRunning(running)}
@@ -2157,6 +2226,7 @@ export default function App() {
               activeFocusTask={activeFocusTask}
               isFocusRunning={isFocusRunning}
               onNavigateToFocus={() => setActiveTab('focus')}
+              workspaceConfig={workspaceConfig}
             />
           </div>
 
@@ -2178,6 +2248,12 @@ export default function App() {
           </div>
 
           {/* Secondary Views rendered when active */}
+          {activeTab === 'unibrain' && isAdminAuthorized && (
+            <div className="flex-1 flex flex-col h-full w-full overflow-hidden absolute inset-0 z-10 bg-slate-50 dark:bg-[#070A11]">
+              <UniBrainView />
+            </div>
+          )}
+
           {activeTab === 'insights' && (
             <div className="flex-1 flex flex-col h-full w-full overflow-hidden absolute inset-0 z-10 bg-slate-50 dark:bg-[#070A11]">
               <InsightsView
@@ -2255,6 +2331,8 @@ export default function App() {
                 activeFocusTask={activeFocusTask}
                 isFocusRunning={isFocusRunning}
                 onNavigateToFocus={() => setActiveTab('focus')}
+                workspaceConfig={workspaceConfig}
+                onSaveWorkspaceConfig={handleSaveWorkspaceConfig}
               />
             </div>
           )}
@@ -2286,6 +2364,7 @@ export default function App() {
         onSaveRecurrenceBehavior={handleSaveRecurrenceBehavior}
         onTimeChange={handleModalTimeChange}
         tasks={tasks}
+        workspaceConfig={workspaceConfig}
       />
 
       {/* Mobile-Adaptive Touch Bottom Tab Bar (Visible only on Phone layout widths) */}

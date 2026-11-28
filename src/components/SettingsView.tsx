@@ -3,6 +3,7 @@ import { Sliders, MessageSquare } from 'lucide-react';
 import { User, Tag, ActiveTab, Task } from '../types';
 import { ProfileSection } from './settings/ProfileSection';
 import { AppearanceSection } from './settings/AppearanceSection';
+import { WorkspaceCustomizationSection, WorkspaceConfig } from './settings/WorkspaceCustomizationSection';
 import { CalendarSection } from './settings/CalendarSection';
 import { AccountSection } from './settings/AccountSection';
 import { FeedbackModal } from './settings/FeedbackModal';
@@ -26,6 +27,8 @@ interface SettingsViewProps {
   activeFocusTask?: Task | null;
   isFocusRunning?: boolean;
   onNavigateToFocus?: () => void;
+  workspaceConfig?: WorkspaceConfig;
+  onSaveWorkspaceConfig?: (config: WorkspaceConfig) => Promise<void>;
 }
 
 export default function SettingsView({
@@ -46,6 +49,8 @@ export default function SettingsView({
   activeFocusTask,
   isFocusRunning = false,
   onNavigateToFocus,
+  workspaceConfig = { showDailyToDo: true, showTargets: true, focusMode: 'full' },
+  onSaveWorkspaceConfig = async () => {},
 }: SettingsViewProps) {
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
@@ -70,13 +75,19 @@ export default function SettingsView({
           onOpenSignIn={onOpenSignIn}
         />
 
-        {/* Section 2: Appearance */}
+        {/* Section 2: Workspace Customization */}
+        <WorkspaceCustomizationSection
+          config={workspaceConfig}
+          onChangeConfig={(newConfig) => onSaveWorkspaceConfig(newConfig)}
+        />
+
+        {/* Section 3: Appearance */}
         <AppearanceSection
           themePreference={themePreference}
           onSetThemePreference={onSetThemePreference}
         />
 
-        {/* Section 3: Calendar Options */}
+        {/* Section 4: Calendar Options */}
         <CalendarSection
           snapInterval={snapInterval}
           onSaveSnapInterval={onSaveSnapInterval}
