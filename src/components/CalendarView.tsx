@@ -42,6 +42,7 @@ interface CalendarViewProps {
   isFocusRunning?: boolean;
   onNavigateToFocus?: () => void;
   deviceType?: 'Laptop' | 'Tablet' | 'Phone';
+  showFocusMode?: boolean;
 }
 
 // Convert minutes to "HH:MM"
@@ -268,6 +269,7 @@ export default function CalendarView({
   isFocusRunning = false,
   onNavigateToFocus,
   deviceType = 'Laptop',
+  showFocusMode = true,
 }: CalendarViewProps) {
   const [viewType, setViewType] = useState<CalendarViewType>('three-day');
   const [isDark, setIsDark] = useState(false);
@@ -1955,7 +1957,7 @@ export default function CalendarView({
                             title="Left-click to edit, Checkbox to toggle status"
                           >
                             {/* Standardized top-right action button (Play / Running indicator - permanently visible & high contrast) */}
-                            {!completed && (
+                            {!completed && showFocusMode !== false && (
                               isFocusActive ? (
                                 <button
                                   type="button"

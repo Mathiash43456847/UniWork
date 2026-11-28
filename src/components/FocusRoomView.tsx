@@ -43,6 +43,7 @@ interface FocusRoomViewProps {
   userId?: string;
   isPreview?: boolean;
   initialRoomCode?: string | null;
+  focusMode?: 'full' | 'classic';
   onCompleteTask: (
     task: Task | null,
     timeDeltaMinutes: number,
@@ -302,6 +303,7 @@ export const FocusRoomView: React.FC<FocusRoomViewProps> = ({
   userId = 'usr-mathias-cheow-primary',
   isPreview = false,
   initialRoomCode,
+  focusMode = 'full',
   onCompleteTask,
   onEndIncomplete,
   onTimerRunningChange,
@@ -320,6 +322,7 @@ export const FocusRoomView: React.FC<FocusRoomViewProps> = ({
   const [rooms, setRooms] = useState<FocusRoomItem[]>(() => (isPreview ? DEFAULT_PREVIEW_ROOMS : []));
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(() => {
     if (initialRoomCode) return initialRoomCode;
+    if (focusMode === 'classic') return '000000';
     return null;
   });
   const [roomSearchQuery, setRoomSearchQuery] = useState<string>('');

@@ -21,6 +21,7 @@ import {
   GripHorizontal
 } from 'lucide-react';
 import { Tag, CalendarEvent, Task, TaskStatus, Goal, TaskGroup, getLocalISODate } from '../types';
+import { WorkspaceConfig } from './settings/WorkspaceCustomizationSection';
 
 const GOOGLE_COLORS = [
   { name: 'Default', hex: '' },
@@ -67,6 +68,7 @@ interface ModalProps {
   onSaveRecurrenceBehavior?: (behavior: 'ask' | 'one' | 'all') => void;
   onTimeChange?: (date: string, startTime: string, endTime: string) => void;
   tasks?: Task[];
+  workspaceConfig?: WorkspaceConfig;
 }
 
 export default function Modal({
@@ -93,7 +95,9 @@ export default function Modal({
   onSaveRecurrenceBehavior,
   onTimeChange,
   tasks = [],
+  workspaceConfig,
 }: ModalProps) {
+  const showTargets = workspaceConfig?.showTargets ?? true;
   const [activeType, setActiveType] = useState<'event' | 'task'>('task');
 
   // Recurrence confirmation states
@@ -870,7 +874,7 @@ export default function Modal({
                 <ListTodo className="w-4 h-4 text-slate-400 shrink-0 mt-2" />
                 <div className="flex-1">
                   <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-sans">
-                    Daily Task Connection
+                    Daily To-Do
                   </label>
 
                   {/* Custom Daily Task Dropdown Trigger */}
@@ -950,7 +954,7 @@ export default function Modal({
                           }}
                           className="w-full text-left px-3 py-2 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition"
                         >
-                          -- No Connection --
+                          -- Unassigned --
                         </button>
 
                         {(() => {
@@ -1060,6 +1064,7 @@ export default function Modal({
                     onChange={(e) => setGroupId(e.target.value)}
                     className="w-full text-xs text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#0b57d0] dark:focus:ring-[#0066FF] mt-0.5 bg-white dark:bg-slate-800 cursor-pointer"
                   >
+                    <option value="">-- Unassigned --</option>
                     {groups.map((g) => (
                       <option key={g.id} value={g.id}>
                         {g.name}
@@ -1070,171 +1075,38 @@ export default function Modal({
               </div>
             </div>
 
-            {/* Goal Link Selector */}
-            {activeType === 'task' && activeGoals && activeGoals.length > 0 && (
-              <div className="flex items-start gap-3.5 pt-0.5 relative" ref={targetDropdownRef}>
-                <Target className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 mt-2" />
+            {/* Goal Link Selector (Positioned below Task Group / Tag Category) */}
+            {showTargets && (
+              <div className="flex items-start gap-3.5 pt-0.5">
+                <Target className="w-4 h-4 text-indigo-500 shrink-0 mt-2" />
                 <div className="flex-1">
                   <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block font-sans">
                     Target group
                   </label>
-
-                  {/* Custom Target Dropdown Trigger */}
-                  <button
-                    ref={targetTriggerBtnRef}
-                    type="button"
-                    onClick={toggleTargetDropdown}
-                    className="w-full text-xs text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#0b57d0] dark:focus:ring-[#0066FF] mt-0.5 bg-white dark:bg-slate-800/80 cursor-pointer flex items-center justify-between text-left shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                  <select
+                    value={goalId}
+                    onChange={(e) => setGoalId(e.target.value)}
+                    className="w-full text-xs text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 mt-1 bg-white dark:bg-slate-800 cursor-pointer font-medium"
                   >
-                    <span className="truncate flex items-center gap-1.5">
-                      {goalId ? (
-                        <>
-                          <Target className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
-                          <span className="font-medium text-slate-800 dark:text-slate-200">
-                            {activeGoals.find((g) => g.id === goalId)?.title || 'Selected Target'}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-slate-400 dark:text-slate-500">-- No connected target --</span>
-                      )}
-                    </span>
-                    <ChevronDown className={`w-3.5 h-3.5 text-slate-400 dark:text-slate-500 transition-transform ${isTargetDropdownOpen ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  {/* Target Custom Dropdown Menu - Fixed Top Layer */}
-                  {isTargetDropdownOpen && targetMenuCoords && (
-                    <div
-                      ref={targetMenuRef}
-                      style={{
-                        position: 'fixed',
-                        top: targetMenuCoords.top !== undefined ? targetMenuCoords.top : undefined,
-                        bottom: targetMenuCoords.bottom !== undefined ? targetMenuCoords.bottom : undefined,
-                        left: targetMenuCoords.left,
-                        width: targetMenuCoords.width,
-                        zIndex: 9999,
-                      }}
-                      className="bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden text-xs max-h-72 overflow-y-auto animate-fade-in flex flex-col"
-                    >
-                      {/* Section Renderer Helper */}
-                      {(() => {
-                        // Recommended Block
-                        const RecommendedBlock = (
-                          <div className="border-b border-slate-100 dark:border-slate-800">
-                            <div className="px-3 py-1.5 bg-indigo-50/80 dark:bg-indigo-950/60 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center justify-between">
-                              <span>Recommended for {activeCategoryName || 'this task'}</span>
-                              <span className="bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 px-1.5 py-0.5 rounded text-[9px]">Matched</span>
-                            </div>
-
-                            {/* Option: Clear / No target (placed inside Recommended) */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setGoalId('');
-                                setIsTargetDropdownOpen(false);
-                              }}
-                              className={`w-full text-left px-3 py-2 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition ${
-                                !goalId ? 'bg-slate-100 dark:bg-slate-800 font-semibold text-slate-800 dark:text-white' : 'text-slate-500 dark:text-slate-400'
-                              }`}
-                            >
-                              <span>-- No connected target --</span>
-                              {!goalId && <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />}
-                            </button>
-
-                            {recommendedGoals.map((g) => {
-                              const isSelected = goalId === g.id;
-                              return (
-                                <button
-                                  key={g.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setGoalId(g.id);
-                                    setIsTargetDropdownOpen(false);
-                                  }}
-                                  className={`w-full text-left px-3 py-2 flex items-center justify-between hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 transition ${
-                                    isSelected ? 'bg-indigo-50 dark:bg-indigo-950/50 font-semibold text-indigo-900 dark:text-indigo-200' : 'text-slate-700 dark:text-slate-300'
-                                  }`}
-                                >
-                                  <span className="flex items-center gap-2 truncate">
-                                    <Target className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
-                                    <span className="truncate">{g.title}</span>
-                                  </span>
-                                  {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        );
-
-                        // Other Targets Block
-                        const OtherBlock = otherGoals.length > 0 && (
-                          <div className="border-t border-slate-100 dark:border-slate-800">
-                            {!showOtherTargets ? (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setShowOtherTargets(true);
-                                }}
-                                className="w-full text-left px-3 py-2 text-indigo-600 dark:text-indigo-400 font-semibold bg-slate-50 dark:bg-slate-800/60 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center justify-between transition text-xs cursor-pointer"
-                              >
-                                <span className="flex items-center gap-1.5">
-                                  <span>Other target groups</span>
-                                  <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal">({otherGoals.length})</span>
-                                </span>
-                                <ChevronDown className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-                              </button>
-                            ) : (
-                              <div>
-                                <div className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                                  Other target groups
-                                </div>
-                                {otherGoals.map((g) => {
-                                  const isSelected = goalId === g.id;
-                                  return (
-                                    <button
-                                      key={g.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setGoalId(g.id);
-                                        setIsTargetDropdownOpen(false);
-                                      }}
-                                      className={`w-full text-left px-3 py-2 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition ${
-                                        isSelected ? 'bg-indigo-50 dark:bg-indigo-950/50 font-semibold text-indigo-900 dark:text-indigo-200' : 'text-slate-700 dark:text-slate-300'
-                                      }`}
-                                    >
-                                      <span className="flex items-center gap-2 truncate">
-                                        <Target className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
-                                        <span className="truncate">{g.title}</span>
-                                      </span>
-                                      {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        );
-
-                        // If direction is UP, invert so Recommended is at the bottom (closest to button)
-                        if (dropdownDirection === 'up') {
-                          return (
-                            <>
-                              {OtherBlock}
-                              {RecommendedBlock}
-                            </>
-                          );
-                        }
-
-                        // Default DOWN: Recommended on top (closest to button)
-                        return (
-                          <>
-                            {RecommendedBlock}
-                            {OtherBlock}
-                          </>
-                        );
-                      })()}
-                    </div>
-                  )}
+                    <option value="">-- Unassigned --</option>
+                    {recommendedGoals.length > 0 && (
+                      <optgroup label={`Recommended for ${activeCategoryName}`}>
+                        {recommendedGoals.map((g) => (
+                          <option key={g.id} value={g.id}>{g.title}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {otherGoals.length > 0 && (
+                      <optgroup label="Other targets">
+                        {otherGoals.map((g) => (
+                          <option key={g.id} value={g.id}>{g.title}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {activeGoals.length === 0 && (
+                      <option value="" disabled>No active targets available</option>
+                    )}
+                  </select>
                 </div>
               </div>
             )}

@@ -45,6 +45,7 @@ export interface Task {
   color?: string; // Hex color code
   goalId?: string; // Connected goal ID
   goalName?: string; // Preserved Goal Name string
+  isUnplanned?: boolean;
 }
 
 export interface TaskGroup {
@@ -67,7 +68,7 @@ export interface Goal {
   completedAt?: string; // ISO string
 }
 
-export type ActiveTab = 'calendar' | 'focus' | 'tasks' | 'settings' | 'goals' | 'insights' | 'about' | 'privacy' | 'terms' | 'admin';
+export type ActiveTab = 'calendar' | 'focus' | 'tasks' | 'settings' | 'goals' | 'insights' | 'unibrain' | 'about' | 'privacy' | 'terms' | 'admin';
 export type CalendarViewType = 'day' | 'three-day' | 'week' | 'month';
 export type TaskViewType = 'list' | 'kanban';
 

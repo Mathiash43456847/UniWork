@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Calendar as CalendarIcon, AlarmClockCheck, CheckSquare, Plus, Edit2, Trash2, Check, X, ChevronLeft, ChevronRight, Settings, Target, Hourglass, Info, User as UserIcon, LogIn, LogOut, ShieldCheck, ChevronDown, Sliders, MessageSquare, BarChart2 } from 'lucide-react';
+import { Calendar as CalendarIcon, AlarmClockCheck, CheckSquare, Plus, Edit2, Trash2, Check, X, ChevronLeft, ChevronRight, Settings, Target, Hourglass, Info, User as UserIcon, LogIn, LogOut, ShieldCheck, ChevronDown, Sliders, MessageSquare, BarChart2, Brain } from 'lucide-react';
 import { Tag, ActiveTab, User } from '../types';
 import { UNIWORK_FULL_LOGO_BASE64, UNIWORK_DARK_LOGO_BASE64, UNIWORK_MINI_LOGO_BASE64 } from '../assets/logoData';
 import uniworkFullLogoUrl from '../assets/iwork-full-logo.png';
@@ -42,6 +42,8 @@ const LogoDisplay: React.FC<LogoDisplayProps> = ({ mini, isDark }) => {
   );
 };
 
+import { WorkspaceConfig } from './settings/WorkspaceCustomizationSection';
+
 interface SidebarProps {
   activeTab: ActiveTab;
   setActiveTab: (tab: ActiveTab) => void;
@@ -66,6 +68,7 @@ interface SidebarProps {
   onSelectAdminSubTab?: (subTab: 'general' | 'chat') => void;
   adminUnreadCount?: number;
   isInsightsVisible?: boolean;
+  workspaceConfig?: WorkspaceConfig;
 }
 
 
@@ -103,6 +106,7 @@ export default function Sidebar({
   onSelectAdminSubTab,
   adminUnreadCount = 0,
   isInsightsVisible = true,
+  workspaceConfig,
 }: SidebarProps) {
 
   const SUPER_ADMIN_IDS = ['usr_g_8cced70b14994d07', 'usr_g_100319333273050289112'];
@@ -192,22 +196,24 @@ export default function Sidebar({
           </div>
         </button>
 
-        <button
-          onClick={() => setActiveTab('focus')}
-          className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'} rounded-xl text-sm font-medium transition-all duration-150 ${
-            activeTab === 'focus'
-              ? 'bg-[#E8F2FF] text-[#0066FF] dark:bg-[#0066FF]/20 dark:text-[#60A5FA] font-bold shadow-2xs dark:border dark:border-[#0066FF]/30'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
-          id="nav-focus-btn"
-          data-guide-id="focus-tab"
-          title={sidebarCollapsed ? "Focus Room" : undefined}
-        >
-          <div className="flex items-center gap-2.5">
-            <AlarmClockCheck className={`${sidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} ${activeTab === 'focus' ? 'text-[#0066FF] dark:text-[#60A5FA]' : 'text-slate-500 dark:text-slate-400'}`} />
-            {!sidebarCollapsed && <span>Focus Room</span>}
-          </div>
-        </button>
+        {(!workspaceConfig || workspaceConfig.showFocusMode !== false) && (
+          <button
+            onClick={() => setActiveTab('focus')}
+            className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'} rounded-xl text-sm font-medium transition-all duration-150 ${
+              activeTab === 'focus'
+                ? 'bg-[#E8F2FF] text-[#0066FF] dark:bg-[#0066FF]/20 dark:text-[#60A5FA] font-bold shadow-2xs dark:border dark:border-[#0066FF]/30'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
+            id="nav-focus-btn"
+            data-guide-id="focus-tab"
+            title={sidebarCollapsed ? (workspaceConfig?.focusMode === 'classic' ? "Focus Timer" : "Focus Room") : undefined}
+          >
+            <div className="flex items-center gap-2.5">
+              <AlarmClockCheck className={`${sidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} ${activeTab === 'focus' ? 'text-[#0066FF] dark:text-[#60A5FA]' : 'text-slate-500 dark:text-slate-400'}`} />
+              {!sidebarCollapsed && <span>{workspaceConfig?.focusMode === 'classic' ? 'Focus Timer' : 'Focus Room'}</span>}
+            </div>
+          </button>
+        )}
 
         <button
           onClick={() => setActiveTab('tasks')}
@@ -226,22 +232,42 @@ export default function Sidebar({
           </div>
         </button>
 
-        <button
-          onClick={() => setActiveTab('goals')}
-          className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'} rounded-xl text-sm font-medium transition-all duration-150 ${
-            activeTab === 'goals'
-              ? 'bg-[#E8F2FF] text-[#0066FF] dark:bg-[#0066FF]/20 dark:text-[#60A5FA] font-bold shadow-2xs dark:border dark:border-[#0066FF]/30'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
-          id="nav-goals-btn"
-          data-guide-id="goals-tab"
-          title={sidebarCollapsed ? "Targets" : undefined}
-        >
-          <div className="flex items-center gap-2.5">
-            <Target className={`${sidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} ${activeTab === 'goals' ? 'text-[#0066FF] dark:text-[#60A5FA]' : 'text-slate-500 dark:text-slate-400'}`} />
-            {!sidebarCollapsed && <span>Targets</span>}
-          </div>
-        </button>
+        {isAdminAuthorized && (
+          <button
+            onClick={() => setActiveTab('unibrain')}
+            className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'} rounded-xl text-sm font-medium transition-all duration-150 ${
+              activeTab === 'unibrain'
+                ? 'bg-[#E8F2FF] text-[#0066FF] dark:bg-[#0066FF]/20 dark:text-[#60A5FA] font-bold shadow-2xs dark:border dark:border-[#0066FF]/30'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
+            id="nav-unibrain-btn"
+            title={sidebarCollapsed ? "UniBrain" : undefined}
+          >
+            <div className="flex items-center gap-2.5">
+              <Brain className={`${sidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} ${activeTab === 'unibrain' ? 'text-[#0066FF] dark:text-[#60A5FA]' : 'text-slate-500 dark:text-slate-400'}`} />
+              {!sidebarCollapsed && <span>UniBrain</span>}
+            </div>
+          </button>
+        )}
+
+        {(!workspaceConfig || workspaceConfig.showTargets) && (
+          <button
+            onClick={() => setActiveTab('goals')}
+            className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'} rounded-xl text-sm font-medium transition-all duration-150 ${
+              activeTab === 'goals'
+                ? 'bg-[#E8F2FF] text-[#0066FF] dark:bg-[#0066FF]/20 dark:text-[#60A5FA] font-bold shadow-2xs dark:border dark:border-[#0066FF]/30'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
+            id="nav-goals-btn"
+            data-guide-id="goals-tab"
+            title={sidebarCollapsed ? "Targets" : undefined}
+          >
+            <div className="flex items-center gap-2.5">
+              <Target className={`${sidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} ${activeTab === 'goals' ? 'text-[#0066FF] dark:text-[#60A5FA]' : 'text-slate-500 dark:text-slate-400'}`} />
+              {!sidebarCollapsed && <span>Targets</span>}
+            </div>
+          </button>
+        )}
 
         {isInsightsVisible && (
           <button

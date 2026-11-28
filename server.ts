@@ -748,9 +748,8 @@ app.get("/api/auth/google/callback", async (req, res) => {
     }
 
     const userId = `usr_g_${googleUser.id}`;
-    const email = googleUser.email || '';
-    const displayName = googleUser.name || (email ? email.split('@')[0] : 'Student');
-    const avatarUrl = googleUser.picture || '';
+    let displayName = 'Student';
+    let avatarUrl: string | null = null;
 
     if (pool) {
       try {
@@ -762,15 +761,25 @@ app.get("/api/auth/google/callback", async (req, res) => {
              ON CONFLICT (id) DO NOTHING`,
             [userId]
           );
-          await client.query(
-            `INSERT INTO uniwork_user_profiles (user_id, display_name, avatar_url, updated_at)
-             VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
-             ON CONFLICT (user_id) DO UPDATE SET
-               display_name = COALESCE(NULLIF(EXCLUDED.display_name, ''), uniwork_user_profiles.display_name),
-               avatar_url = COALESCE(EXCLUDED.avatar_url, uniwork_user_profiles.avatar_url),
-               updated_at = CURRENT_TIMESTAMP`,
-            [userId, displayName, avatarUrl]
+
+          // Check if user has an existing profile where they manually set a custom display name
+          const existingProfile = await client.query(
+            `SELECT display_name, avatar_url FROM uniwork_user_profiles WHERE user_id = $1`,
+            [userId]
           );
+
+          if (existingProfile.rows.length > 0 && existingProfile.rows[0].display_name) {
+            displayName = existingProfile.rows[0].display_name;
+            avatarUrl = existingProfile.rows[0].avatar_url || null;
+          } else {
+            // New user registration: default name to "Student", NO profile picture saved
+            await client.query(
+              `INSERT INTO uniwork_user_profiles (user_id, display_name, avatar_url, updated_at)
+               VALUES ($1, 'Student', NULL, CURRENT_TIMESTAMP)
+               ON CONFLICT (user_id) DO NOTHING`,
+              [userId]
+            );
+          }
         } finally {
           client.release();
         }
@@ -781,9 +790,7 @@ app.get("/api/auth/google/callback", async (req, res) => {
 
     const userSession = {
       id: userId,
-      email,
-      displayName,
-      avatarUrl,
+      displayName, // Always 'Student' for new signups, or custom name if previously edited in settings
       authProvider: 'google',
       signedInAt: new Date().toISOString()
     };
@@ -876,8 +883,6 @@ app.post("/api/auth/direct", async (req, res) => {
   const cleanId = String(userId || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || `usr_${Date.now()}`;
 
   let displayName = "Student";
-  if (cleanId === "usr-mathias-cheow-primary") displayName = "Mathias Cheow";
-  else if (cleanId === "usr_study_workspace_2") displayName = "Study Projects";
 
   if (pool) {
     try {
@@ -889,14 +894,23 @@ app.post("/api/auth/direct", async (req, res) => {
            ON CONFLICT (id) DO NOTHING`,
           [cleanId]
         );
-        await client.query(
-          `INSERT INTO uniwork_user_profiles (user_id, display_name, updated_at)
-           VALUES ($1, $2, CURRENT_TIMESTAMP)
-           ON CONFLICT (user_id) DO UPDATE SET
-             display_name = COALESCE(NULLIF(EXCLUDED.display_name, ''), uniwork_user_profiles.display_name),
-             updated_at = CURRENT_TIMESTAMP`,
-          [cleanId, displayName]
+
+        const existingProfile = await client.query(
+          `SELECT display_name FROM uniwork_user_profiles WHERE user_id = $1`,
+          [cleanId]
         );
+
+        if (existingProfile.rows.length > 0 && existingProfile.rows[0].display_name) {
+          displayName = existingProfile.rows[0].display_name;
+        } else {
+          displayName = "Student";
+          await client.query(
+            `INSERT INTO uniwork_user_profiles (user_id, display_name, updated_at)
+             VALUES ($1, 'Student', CURRENT_TIMESTAMP)
+             ON CONFLICT (user_id) DO NOTHING`,
+            [cleanId]
+          );
+        }
       } finally {
         client.release();
       }
@@ -4015,6 +4029,86 @@ app.post("/api/competitor-transforms", async (req, res) => {
   return res.json({ success: true, transforms });
 });
 
+// --- User Profile & Avatar Endpoints ---
+app.post("/api/user/profile", async (req, res) => {
+  const { userId, userName } = req.body;
+  if (!userId) {
+    return res.status(400).json({ success: false, error: "userId is required" });
+  }
+
+  const cleanName = String(userName || "").trim() || "Student";
+
+  if (pool) {
+    try {
+      await pool.query(
+        `INSERT INTO uniwork_user_profiles (user_id, display_name, updated_at)
+         VALUES ($1, $2, CURRENT_TIMESTAMP)
+         ON CONFLICT (user_id) DO UPDATE SET display_name = EXCLUDED.display_name, updated_at = CURRENT_TIMESTAMP`,
+        [userId, cleanName]
+      );
+    } catch (err: any) {
+      console.warn("DB Error updating user display_name profile:", err);
+    }
+  }
+
+  broadcastUpdate();
+  return res.json({ success: true, displayName: cleanName });
+});
+
+app.get("/api/user/avatar", async (req, res) => {
+  const userId = (req.query.userId as string) || (req.headers['x-user-id'] as string);
+  if (!userId) {
+    return res.json({ success: false, avatarUrl: null });
+  }
+
+  if (pool) {
+    try {
+      const dbRes = await pool.query("SELECT avatar_url, style, seed FROM uniwork_user_avatars WHERE user_id = $1", [userId]);
+      if (dbRes.rows.length > 0) {
+        return res.json({
+          success: true,
+          avatarUrl: dbRes.rows[0].avatar_url,
+          style: dbRes.rows[0].style,
+          seed: dbRes.rows[0].seed,
+        });
+      }
+    } catch (err) {
+      console.warn("DB fetch avatar error:", err);
+    }
+  }
+
+  return res.json({ success: false, avatarUrl: null });
+});
+
+app.post("/api/user/avatar", async (req, res) => {
+  const { userId, avatarUrl, style = 'adventurer', seed = 'Atlas' } = req.body;
+  if (!userId || !avatarUrl) {
+    return res.status(400).json({ success: false, error: "userId and avatarUrl required" });
+  }
+
+  if (pool) {
+    try {
+      await pool.query(
+        `INSERT INTO uniwork_user_avatars (user_id, avatar_url, style, seed, updated_at)
+         VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
+         ON CONFLICT (user_id) DO UPDATE SET avatar_url = EXCLUDED.avatar_url, style = EXCLUDED.style, seed = EXCLUDED.seed, updated_at = CURRENT_TIMESTAMP`,
+        [userId, avatarUrl, style, seed]
+      );
+      await pool.query(
+        `INSERT INTO uniwork_user_profiles (user_id, avatar_url, updated_at)
+         VALUES ($1, $2, CURRENT_TIMESTAMP)
+         ON CONFLICT (user_id) DO UPDATE SET avatar_url = EXCLUDED.avatar_url, updated_at = CURRENT_TIMESTAMP`,
+        [userId, avatarUrl]
+      );
+    } catch (err) {
+      console.warn("DB insert avatar error:", err);
+    }
+  }
+
+  broadcastUpdate();
+  return res.json({ success: true, avatarUrl });
+});
+
 // --- Vite Middleware Integration ---
 async function startServer() {
   // Static assets serving
@@ -4023,9 +4117,9 @@ async function startServer() {
 
   const distPath = path.join(process.cwd(), "dist");
   const indexPath = path.join(distPath, "index.html");
-  const isProduction = process.env.NODE_ENV === "production" || fs.existsSync(indexPath);
+  const isProduction = process.env.NODE_ENV === "production";
 
-  // Serve production compiled build if dist/index.html exists or NODE_ENV is production
+  // Serve production compiled build if NODE_ENV is production and dist/index.html exists
   if (isProduction && fs.existsSync(indexPath)) {
     app.use(express.static(distPath));
 

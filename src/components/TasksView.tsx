@@ -31,6 +31,8 @@ import {
 } from 'lucide-react';
 import { Task, TaskViewType, TaskStatus, TaskGroup, Goal, getLocalISODate } from '../types';
 import { ActiveTaskHeaderBadge } from './ActiveTaskHeaderBadge';
+import { WorkspaceConfig } from './settings/WorkspaceCustomizationSection';
+import AllTaskCreationModal from './AllTaskCreationModal';
 
 const formatTimeRange = (start?: string, end?: string): string => {
   if (!start) return 'Unplanned';
@@ -51,7 +53,7 @@ interface TasksViewProps {
   tasks: Task[];
   groups: TaskGroup[];
   goals?: Goal[];
-  onAddTask: (title: string, date: string, startTime?: string, status?: TaskStatus, groupId?: string, endTime?: string, goalId?: string, goalName?: string) => void;
+  onAddTask: (title: string, date: string, startTime?: string, status?: TaskStatus, groupId?: string, endTime?: string, goalId?: string, goalName?: string, description?: string) => void;
   onUpdateTask: (id: string, updates: Partial<Task>) => void;
   onDeleteTask: (id: string, hardDelete?: boolean) => void;
   onOpenEditModal: (type: 'event' | 'task', item: Task) => void;
@@ -66,6 +68,7 @@ interface TasksViewProps {
   activeFocusTask?: Task | null;
   isFocusRunning?: boolean;
   onNavigateToFocus?: () => void;
+  workspaceConfig?: WorkspaceConfig;
 }
 
 export default function TasksView({
@@ -87,8 +90,18 @@ export default function TasksView({
   activeFocusTask,
   isFocusRunning = false,
   onNavigateToFocus,
+  workspaceConfig,
 }: TasksViewProps) {
-  const [viewType, setViewType] = useState<TaskViewType>('list');
+  const showDailyToDo = workspaceConfig?.showDailyToDo ?? true;
+  const showTargets = workspaceConfig?.showTargets ?? true;
+
+  const [viewType, setViewType] = useState<TaskViewType>(() => showDailyToDo ? 'list' : 'kanban');
+
+  useEffect(() => {
+    if (!showDailyToDo && viewType === 'list') {
+      setViewType('kanban');
+    }
+  }, [showDailyToDo, viewType]);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   
   // Date selection state for Daily Tasks view
@@ -124,6 +137,8 @@ export default function TasksView({
   // Kanban Drag-and-Drop High Fidelity State
   const [hoveredDropGroupId, setHoveredDropGroupId] = useState<string | null>(null);
   const [hoveredTaskCardId, setHoveredTaskCardId] = useState<string | null>(null);
+  const [isAllTaskModalOpen, setIsAllTaskModalOpen] = useState(false);
+  const [allTaskModalGroupId, setAllTaskModalGroupId] = useState<string>('');
 
   const getActiveUserId = (): string => {
     try {
@@ -1277,22 +1292,24 @@ export default function TasksView({
 
         {/* View Switchers (Daily Tasks / All Tasks) */}
         <div className="flex items-center gap-6 h-full relative" style={{ top: '1px' }}>
-          <button
-            onClick={() => {
-              setViewType('list');
-              setAddingTaskToGroupId(null);
-            }}
-            className={`flex items-center gap-1.5 h-full px-1 text-xs font-semibold transition-all border-b-2 cursor-pointer ${
-              viewType === 'list'
-                ? 'border-indigo-600 dark:border-[#60A5FA] text-indigo-600 dark:text-[#60A5FA] font-bold'
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-            }`}
-            title="Daily Tasks Planner"
-            id="task-list-view-btn"
-          >
-            <ListTodo className="w-3.5 h-3.5" />
-            <span>Daily Tasks</span>
-          </button>
+          {showDailyToDo && (
+            <button
+              onClick={() => {
+                setViewType('list');
+                setAddingTaskToGroupId(null);
+              }}
+              className={`flex items-center gap-1.5 h-full px-1 text-xs font-semibold transition-all border-b-2 cursor-pointer ${
+                viewType === 'list'
+                  ? 'border-indigo-600 dark:border-[#60A5FA] text-indigo-600 dark:text-[#60A5FA] font-bold'
+                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+              }`}
+              title="Daily Tasks Planner"
+              id="task-list-view-btn"
+            >
+              <ListTodo className="w-3.5 h-3.5" />
+              <span>Daily Tasks</span>
+            </button>
+          )}
           <button
             onClick={() => {
               setViewType('kanban');
@@ -2312,10 +2329,8 @@ export default function TasksView({
                   {addingTaskToGroupId !== group.id && (
                     <button
                       onClick={() => {
-                        setAddingTaskToGroupId(group.id);
-                        setNewTaskTitle('');
-                        setNewTaskStartTime('');
-                        setNewTaskEndTime('');
+                        setAllTaskModalGroupId(group.id);
+                        setIsAllTaskModalOpen(true);
                       }}
                       className="w-full py-2 hover:bg-slate-100 dark:hover:bg-slate-800/60 rounded-xl flex items-center justify-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all cursor-pointer"
                     >
@@ -2369,6 +2384,28 @@ export default function TasksView({
           </div>
         )}
       </div>
+
+      <AllTaskCreationModal
+        isOpen={isAllTaskModalOpen}
+        onClose={() => setIsAllTaskModalOpen(false)}
+        groups={groups}
+        defaultGroupId={allTaskModalGroupId}
+        tasks={tasks}
+        goals={goals}
+        onSaveTask={(taskData) => {
+          onAddTask(
+            taskData.title,
+            taskData.date,
+            taskData.startTime,
+            taskData.status,
+            taskData.groupId,
+            taskData.endTime,
+            taskData.goalId,
+            taskData.goalName,
+            taskData.description
+          );
+        }}
+      />
     </div>
   );
 }
