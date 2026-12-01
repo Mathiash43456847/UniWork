@@ -260,13 +260,6 @@ export default function Modal({
     return { recommendedGoals: rec, otherGoals: oth };
   }, [activeGoals, groupId, tagId, activeType, activeCategoryName]);
 
-  // Instant auto-selection of top recommended target when task group or tag category changes
-  useEffect(() => {
-    if (isOpen && recommendedGoals.length > 0) {
-      setGoalId(recommendedGoals[0].id);
-    }
-  }, [groupId, tagId, activeType, isOpen]);
-
   // Reset target dropdown toggle when modal or group changes
   useEffect(() => {
     setIsTargetDropdownOpen(false);
@@ -359,7 +352,7 @@ export default function Modal({
           const t = editItem as Task;
           setStartTime(t.startTime || t.time || '');
           setEndTime(t.endTime || '');
-          setGroupId(t.groupId || groups[0]?.id || 'group-1');
+          setGroupId(t.groupId || '');
           setTaskStatus(t.status || 'todo');
           setColor(t.color || '');
           setRecurringDays([]);
@@ -372,11 +365,12 @@ export default function Modal({
         setDate(defaultDate || getLocalISODate());
         setStartTime(defaultStartTime || '');
         setEndTime(defaultEndTime || '');
-        setTagId(tags[0]?.id || '');
-        setGroupId(groups[0]?.id || 'group-1');
+        setTagId('');
+        setGroupId('');
         setTaskStatus('todo');
         setColor('');
         setRecurringDays([]);
+        setGoalId('');
       }
 
       // Auto-focus title input
@@ -1089,19 +1083,27 @@ export default function Modal({
                     className="w-full text-xs text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 mt-1 bg-white dark:bg-slate-800 cursor-pointer font-medium"
                   >
                     <option value="">-- Unassigned --</option>
-                    {recommendedGoals.length > 0 && (
-                      <optgroup label={`Recommended for ${activeCategoryName}`}>
-                        {recommendedGoals.map((g) => (
-                          <option key={g.id} value={g.id}>{g.title}</option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {otherGoals.length > 0 && (
-                      <optgroup label="Other targets">
-                        {otherGoals.map((g) => (
-                          <option key={g.id} value={g.id}>{g.title}</option>
-                        ))}
-                      </optgroup>
+                    {activeType === 'event' ? (
+                      activeGoals.map((g) => (
+                        <option key={g.id} value={g.id}>- {g.title}</option>
+                      ))
+                    ) : (
+                      <>
+                        {recommendedGoals.length > 0 && (
+                          <optgroup label={`Recommended for ${activeCategoryName}`}>
+                            {recommendedGoals.map((g) => (
+                              <option key={g.id} value={g.id}>{g.title}</option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {otherGoals.length > 0 && (
+                          <optgroup label="Other targets">
+                            {otherGoals.map((g) => (
+                              <option key={g.id} value={g.id}>{g.title}</option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </>
                     )}
                     {activeGoals.length === 0 && (
                       <option value="" disabled>No active targets available</option>

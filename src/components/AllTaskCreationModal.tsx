@@ -44,7 +44,7 @@ export default function AllTaskCreationModal({
   const [startTime, setStartTime] = useState('09:50');
   const [endTime, setEndTime] = useState('11:20');
   const [taskStatus, setTaskStatus] = useState<TaskStatus>('todo');
-  const [groupId, setGroupId] = useState(defaultGroupId || groups[0]?.id || 'group-1');
+  const [groupId, setGroupId] = useState(defaultGroupId || '');
   const [goalId, setGoalId] = useState('');
   const [description, setDescription] = useState('');
 
@@ -94,13 +94,6 @@ export default function AllTaskCreationModal({
     return { recommendedGoals: rec, otherGoals: oth };
   }, [activeGoals, groupId, activeCategoryName]);
 
-  // Auto-select top recommended goal when group changes
-  useEffect(() => {
-    if (isOpen && recommendedGoals.length > 0) {
-      setGoalId(recommendedGoals[0].id);
-    }
-  }, [groupId, isOpen]);
-
   useEffect(() => {
     if (isOpen) {
       setTitle('');
@@ -109,14 +102,14 @@ export default function AllTaskCreationModal({
       setStartTime('09:50');
       setEndTime('11:20');
       setTaskStatus('todo');
-      setGroupId(defaultGroupId || groups[0]?.id || 'group-1');
-      setGoalId(recommendedGoals[0]?.id || '');
+      setGroupId(defaultGroupId || '');
+      setGoalId('');
       setDescription('');
       setTimeout(() => {
         titleInputRef.current?.focus({ preventScroll: true });
       }, 50);
     }
-  }, [isOpen, defaultGroupId, groups]);
+  }, [isOpen, defaultGroupId]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

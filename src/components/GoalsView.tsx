@@ -991,19 +991,18 @@ export default function GoalsView({
   };
 
   return (
-    <div className="flex-1 overflow-y-auto min-h-0 bg-slate-50 dark:bg-[#070A11] p-5 sm:p-6 pb-96 font-sans text-slate-800 dark:text-[#F4F4F5] transition-colors duration-200" id="monday-goals-view">
-      
-      {/* Title & Compact Fraction Review Bar (Right under Title, No bulky descriptions) */}
-      <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" id="goals-header-bar">
-        <div className="flex items-center gap-3 flex-wrap min-w-0">
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2.5 shrink-0">
+    <div className="flex-1 flex flex-col bg-slate-50 dark:bg-[#070A11] text-slate-800 dark:text-[#F4F4F5] overflow-hidden font-sans transition-colors duration-200" id="monday-goals-view">
+      {/* Top Header Bar */}
+      <div className="h-16 px-6 flex items-center justify-between flex-shrink-0 bg-white dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-3 min-w-0">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5 shrink-0">
             <Target className="w-6 h-6 text-[#0066FF] dark:text-[#60A5FA]" />
             <span>Targets</span>
           </h1>
           <ActiveTaskHeaderBadge task={activeFocusTask || null} isRunning={isFocusRunning} onClick={onNavigateToFocus} />
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -1019,6 +1018,9 @@ export default function GoalsView({
         </div>
       </div>
 
+      {/* Scrollable Content Body */}
+      <div className="flex-1 overflow-y-auto p-5 sm:p-6 pb-96 min-h-0">
+
       {/* Monday.com Quick Add Row Box */}
       {isAddingGoal && (
         <form 
@@ -1029,11 +1031,11 @@ export default function GoalsView({
               setIsAddingGoal(false);
             }
           }}
-          className="mb-5 bg-white border-2 border-[#0073ea] rounded-md p-4 shadow-sm animate-in fade-in duration-150"
+          className="mb-5 bg-white dark:bg-[#1E293B] border-2 border-[#0073ea] rounded-md p-4 shadow-xl text-slate-900 dark:text-slate-100 animate-in fade-in duration-150 relative z-20"
         >
           <div className="flex items-center justify-between mb-2.5">
-            <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">Create New Target</span>
-            <span className="text-xs font-medium text-slate-500 italic bg-slate-100 px-2.5 py-1 rounded border border-slate-200">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wide">Create New Target</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 italic bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700">
               Auto-connects to tasks added
             </span>
           </div>
@@ -1055,7 +1057,7 @@ export default function GoalsView({
                 }
               }}
               placeholder="Type Target Name..."
-              className="flex-1 text-sm border border-slate-300 rounded px-3 py-2 focus:outline-none focus:border-[#0073ea] min-w-[200px]"
+              className="flex-1 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded px-3 py-2 focus:outline-none focus:border-[#0073ea] min-w-[200px]"
               autoFocus
             />
 
@@ -1063,7 +1065,7 @@ export default function GoalsView({
             <select
               value={newDeadlineType}
               onChange={(e) => setNewDeadlineType(e.target.value as any)}
-              className="text-xs border border-slate-300 rounded px-3 py-2 bg-white text-slate-700 font-medium cursor-pointer"
+              className="text-xs border border-slate-300 dark:border-slate-700 rounded px-3 py-2 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
             >
               <option value="weekly">Weekly (Clears Sunday)</option>
               <option value="monthly">Monthly (End of month)</option>
@@ -1072,7 +1074,7 @@ export default function GoalsView({
 
             {/* Segmented Date Input when Custom is selected */}
             {newDeadlineType === 'custom' && (
-              <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded border border-slate-300">
+              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-900/60 p-1 rounded border border-slate-300 dark:border-slate-700 relative">
                 <input
                   ref={dayInputRef}
                   type="text"
@@ -1099,7 +1101,7 @@ export default function GoalsView({
                     if (val.length === 2 && monthInputRef.current) monthInputRef.current.focus();
                   }}
                   placeholder="DD"
-                  className="w-9 text-center font-bold bg-white border border-slate-300 rounded py-1 text-xs focus:outline-none focus:border-[#0073ea]"
+                  className="w-9 text-center font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded py-1 text-xs focus:outline-none focus:border-[#0073ea]"
                 />
 
                 <div className="relative flex items-center">
@@ -1140,10 +1142,10 @@ export default function GoalsView({
                     }}
                     onChange={(e) => handleMonthChange(e.target.value)}
                     placeholder="Month"
-                    className="w-24 bg-transparent border border-slate-300 rounded px-2 py-1 text-xs focus:outline-none focus:border-[#0073ea] relative z-10"
+                    className="w-24 bg-transparent text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs focus:outline-none focus:border-[#0073ea] relative z-10"
                   />
                   {matchingMonths.length > 0 && matchingMonths.length < 12 && monthInput.length >= 1 && (
-                    <div className="absolute top-full left-0 mt-1 w-32 bg-white border border-slate-300 rounded shadow-lg z-50 py-1 max-h-32 overflow-y-auto">
+                    <div className="absolute top-full left-0 mt-1 w-36 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded shadow-2xl z-50 py-1 max-h-36 overflow-y-auto">
                       {matchingMonths.map(m => (
                         <button
                           key={m}
@@ -1152,7 +1154,7 @@ export default function GoalsView({
                             setMonthInput(m);
                             if (yearInputRef.current) yearInputRef.current.focus();
                           }}
-                          className="w-full text-left px-2.5 py-1 text-xs hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer"
+                          className="w-full text-left px-3 py-1.5 text-xs hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer font-medium"
                         >
                           {m}
                         </button>
@@ -1174,7 +1176,7 @@ export default function GoalsView({
                   }}
                   onChange={(e) => setYearInput(e.target.value.replace(/[^0-9]/g, ''))}
                   placeholder="YYYY"
-                  className="w-14 text-center font-bold bg-white border border-slate-300 rounded py-1 text-xs focus:outline-none focus:border-[#0073ea]"
+                  className="w-14 text-center font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded py-1 text-xs focus:outline-none focus:border-[#0073ea]"
                 />
               </div>
             )}
@@ -1182,14 +1184,14 @@ export default function GoalsView({
             <div className="flex items-center gap-1.5">
               <button
                 type="submit"
-                className="px-4 py-2 bg-[#0073ea] text-white text-xs font-bold rounded hover:bg-[#0060c0] cursor-pointer shadow-xs"
+                className="px-4 py-2 bg-[#0073ea] hover:bg-[#0060c0] text-white text-xs font-bold rounded cursor-pointer shadow-xs"
               >
                 Add Target
               </button>
               <button
                 type="button"
                 onClick={() => setIsAddingGoal(false)}
-                className="px-3 py-2 text-slate-500 hover:bg-slate-100 rounded text-xs font-medium cursor-pointer"
+                className="px-3 py-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-xs font-medium cursor-pointer"
               >
                 Cancel
               </button>
@@ -1307,6 +1309,7 @@ export default function GoalsView({
 
       {/* Extra empty breathing room spacer at the bottom to ensure complete scrolling */}
       <div className="h-96 shrink-0" id="goals-scroll-spacer-breathing-room" />
+      </div>
     </div>
   );
 }

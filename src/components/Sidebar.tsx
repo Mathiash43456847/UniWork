@@ -456,13 +456,13 @@ export default function Sidebar({
 
           {/* Create Tag Mini-Form */}
           {isCreatingTag && (
-            <form onSubmit={handleCreateTagSubmit} className="mb-4 p-2.5 bg-white border border-slate-200 rounded-lg shadow-xs space-y-2">
+            <form onSubmit={handleCreateTagSubmit} className="mb-4 p-2.5 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-lg shadow-md space-y-2">
               <input
                 type="text"
                 placeholder="Tag name..."
                 value={newTagName}
                 onChange={(e) => setNewTagName(e.target.value)}
-                className="w-full text-xs px-2 py-1.5 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full text-xs px-2 py-1.5 bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 autoFocus
                 required
               />
@@ -474,7 +474,7 @@ export default function Sidebar({
                       type="button"
                       onClick={() => setNewTagColor(color.key)}
                       className={`w-4.5 h-4.5 rounded-full ${color.fill} border-2 transition-transform duration-100 ${
-                        newTagColor === color.key ? 'scale-115 border-slate-600 shadow-xs' : 'border-transparent hover:scale-105'
+                        newTagColor === color.key ? 'scale-115 border-slate-600 dark:border-slate-200 shadow-xs' : 'border-transparent hover:scale-105'
                       }`}
                     />
                   ))}
@@ -483,13 +483,13 @@ export default function Sidebar({
                   <button
                     type="button"
                     onClick={() => setIsCreatingTag(false)}
-                    className="p-1 rounded hover:bg-slate-100 text-slate-500"
+                    className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="submit"
-                    className="p-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-semibold"
+                    className="p-1 rounded bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-600 dark:text-indigo-300 font-semibold"
                   >
                     <Check className="w-3.5 h-3.5" />
                   </button>
@@ -511,12 +511,12 @@ export default function Sidebar({
                   id={`tag-row-${tag.id}`}
                 >
                   {isEditing ? (
-                    <div className="flex-1 space-y-1.5 p-1 bg-white border border-slate-200 rounded-md">
+                    <div className="flex-1 space-y-1.5 p-1 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-md">
                       <input
                         type="text"
                         value={editingTagName}
                         onChange={(e) => setEditingTagName(e.target.value)}
-                        className="w-full text-xs px-1.5 py-1 border border-slate-200 rounded"
+                        className="w-full text-xs px-1.5 py-1 bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded"
                         autoFocus
                       />
                       <div className="flex items-center justify-between">
